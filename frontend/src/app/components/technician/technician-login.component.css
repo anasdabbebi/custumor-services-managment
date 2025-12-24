@@ -1,0 +1,5 @@
+.card { max-width: 520px; margin: 24px auto; padding: 16px; border: 1px solid #eee; border-radius: 6px; }
+.form-group { margin-bottom: 10px; }
+.form-group input { width: 100%; padding: 8px; }
+.actions { margin-top: 12px; }
+.error { color: red; margin-top: 8px; }

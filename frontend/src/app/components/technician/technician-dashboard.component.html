@@ -1,0 +1,178 @@
+<div class="tech-page page-container">
+  <app-header></app-header>
+
+  <main class="page-main">
+    <div class="page-header">
+      <div>
+        <p class="eyebrow">Technician Dashboard</p>
+        <h1>Bonjour, {{ technicianName }}</h1>
+        <p class="subtitle">Consultez vos réparations assignées et consignez la main d'oeuvre ainsi que les pièces utilisées.</p>
+      </div>
+    </div>
+
+    @if (successMessage()) {
+      <div class="banner success">{{ successMessage() }}</div>
+    }
+
+    @if (error()) {
+      <div class="banner error">{{ error() }}</div>
+    }
+
+    <section class="stats-row">
+      <div class="stat-card">
+        <span>Total tickets</span>
+        <strong>{{ stats().total }}</strong>
+      </div>
+      <div class="stat-card">
+        <span>Urgents</span>
+        <strong>{{ stats().urgent }}</strong>
+      </div>
+      <div class="stat-card">
+        <span>Échéance proche</span>
+        <strong>{{ stats().dueSoon }}</strong>
+      </div>
+      <div class="stat-card">
+        <span>En cours</span>
+        <strong>{{ stats().inProgress }}</strong>
+      </div>
+    </section>
+
+    <section class="tickets-panel">
+      <div class="panel-header">
+        <div>
+          <p class="eyebrow">Mes tickets assignés</p>
+          <h2>Suivi des réparations</h2>
+        </div>
+        <span class="badge">{{ tickets().length }}</span>
+      </div>
+
+      @if (loading()) {
+        <div class="loading-state">Chargement des tickets...</div>
+      } @else if (!tickets().length) {
+        <div class="empty-state">Aucun ticket ne vous est assigné pour le moment.</div>
+      } @else {
+        <div class="tickets-list">
+          @for (ticket of tickets(); track ticket._id || ticket.id) {
+            @if (formFor(ticket); as form) {
+              <article class="ticket-card">
+                <div class="ticket-header">
+                  <div class="ticket-title">
+                    <span class="ticket-id">{{ ticket.id || ticket._id }}</span>
+                    <span class="status-chip" [ngClass]="getStatusClass(form.status)">{{ formatStatus(form.status) }}</span>
+                  </div>
+                  <div class="ticket-dates">
+                    <span>Déposé: {{ ticket.depositDate | date:'shortDate' }}</span>
+                    @if (ticket.estimatedReturnDate) {
+                      <span>Retour prévu: {{ ticket.estimatedReturnDate | date:'shortDate' }}</span>
+                    }
+                  </div>
+                </div>
+
+                <div class="ticket-body">
+                  <div class="info-grid">
+                    <div>
+                      <label>Client</label>
+                      <p>{{ ticket.clientName }}</p>
+                    </div>
+                    <div>
+                      <label>Appareil</label>
+                      <p>{{ ticket.deviceBrand || ticket.deviceName }} · {{ ticket.deviceModel || ticket.deviceType }}</p>
+                    </div>
+                    <div>
+                      <label>Numéro de série</label>
+                      <p>{{ ticket.deviceSerial || 'Non communiqué' }}</p>
+                    </div>
+                    <div>
+                      <label>Problème</label>
+                      <p>{{ ticket.issueDescription }}</p>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="work-section">
+                  <div class="field-group">
+                    <label>Statut</label>
+                    <select [(ngModel)]="form.status">
+                      <option value="DEPOSE">Déposé</option>
+                      <option value="EN_COURS">En cours</option>
+                      <option value="TERMINE">Terminé</option>
+                      <option value="RENDU">Rendu</option>
+                      <option value="IRREPARABLE">Irréparable</option>
+                      <option value="PIECE_INTRUVABLE">Pièce introuvable</option>
+                    </select>
+                  </div>
+                  <div class="field-group">
+                    <label>Heures main d'oeuvre</label>
+                    <input type="number" min="0" step="0.25" [(ngModel)]="form.laborDurationHours">
+                  </div>
+                  <div class="field-group">
+                    <label>Coût main d'oeuvre (TND)</label>
+                    <input type="number" min="0" step="0.01" [(ngModel)]="form.laborCost">
+                  </div>
+                  <div class="field-group">
+                    <label>Coût pièces (TND)</label>
+                    <input type="number" min="0" step="0.01" [value]="form.partsCost" readonly>
+                  </div>
+                </div>
+
+                <div class="parts-section">
+                  <div class="parts-header">
+                    <h4>Pièces utilisées</h4>
+                    <button type="button" class="btn-secondary" (click)="addPartRow(ticket)">Ajouter une pièce</button>
+                  </div>
+                  @for (part of form.usedParts; track trackPart($index); let i = $index) {
+                    <div class="part-row">
+                      <div class="part-field part-field--name">
+                        <input type="text" placeholder="Nom de la pièce" [(ngModel)]="part.name" (ngModelChange)="onPartNameChange(ticket, i, $event)">
+                        @if (isCatalogLoading(ticket, i) && !hasCatalogSuggestions(ticket, i)) {
+                          <div class="catalog-hint">Recherche dans le catalogue...</div>
+                        }
+                        @if (hasCatalogSuggestions(ticket, i)) {
+                          <ul class="catalog-suggestions">
+                            @for (suggestion of catalogSuggestions(ticket, i); track suggestion.id || suggestion.partNumber || suggestion.name) {
+                              <li role="button" (click)="applyCatalogSuggestion(ticket, i, suggestion)">
+                                <div class="suggestion-name">{{ suggestion.name }}</div>
+                                <div class="suggestion-meta">
+                                  <span>{{ suggestion.partNumber || 'Sans réf.' }}</span>
+                                  <span>·</span>
+                                  <span>{{ suggestion.supplier || suggestion.category || 'Catalogue central' }}</span>
+                                </div>
+                                @if (suggestion.unitCost !== undefined) {
+                                  <div class="suggestion-price">TND {{ suggestion.unitCost }}</div>
+                                }
+                              </li>
+                            }
+                          </ul>
+                        }
+                      </div>
+                      <input type="text" placeholder="Référence" [(ngModel)]="part.partNumber">
+                      <input type="number" min="0" step="1" placeholder="Qté" [(ngModel)]="part.quantity" (ngModelChange)="onPartChange(ticket)">
+                      <input type="number" min="0" step="0.01" placeholder="Coût" [(ngModel)]="part.unitCost" (ngModelChange)="onPartChange(ticket)">
+                      <button type="button" class="icon-btn delete" (click)="removePartRow(ticket, i)">✕</button>
+                    </div>
+                  }
+                </div>
+
+                <div class="notes-section">
+                  <label>Commentaire atelier</label>
+                  <textarea rows="2" [(ngModel)]="form.workshopComment" placeholder="Diagnostic, notes internes..."></textarea>
+                </div>
+
+                <div class="ticket-footer">
+                  <p class="total-amount">Total estimé: <strong>TND {{ estimatedTotal(form) }}</strong></p>
+                  <button class="btn-update" type="button" (click)="save(ticket)" [disabled]="isSaving(ticket)">
+                    {{ isSaving(ticket) ? 'Enregistrement...' : 'Mettre à jour' }}
+                  </button>
+                </div>
+              </article>
+            } @else {
+              <article class="ticket-card">
+                <p>Impossible de charger le formulaire pour ce ticket.</p>
+              </article>
+            }
+          }
+        </div>
+      }
+    </section>
+  </main>
+</div>

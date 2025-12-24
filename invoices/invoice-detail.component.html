@@ -1,0 +1,147 @@
+<div class="page-container">
+  <app-header></app-header>
+
+  <main class="page-main">
+    <div class="page-header">
+      <button class="btn-back" (click)="router.navigate(['/invoices'])">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <polyline points="15 18 9 12 15 6"/>
+        </svg>
+        Retour liste
+      </button>
+      <div class="header-actions">
+        <button class="btn-secondary" type="button" (click)="emailInvoice()" [disabled]="loading()">
+          Envoyer email
+        </button>
+        <button class="btn-secondary" type="button" (click)="downloadInvoice()">
+          Exporter PDF
+        </button>
+        @if (invoice()?.status === 'ISSUED') {
+          <button class="btn-primary" type="button" (click)="markAsPaid()" [disabled]="loading()">
+            Marquer payee
+          </button>
+        }
+      </div>
+    </div>
+
+    @if (successMessage()) {
+      <div class="banner success">{{ successMessage() }}</div>
+    }
+
+    @if (error()) {
+      <div class="banner error">{{ error() }}</div>
+    }
+
+    @if (loading()) {
+      <div class="loading-state">Chargement de la facture...</div>
+    }
+
+    @if (!loading()) {
+      @if (invoice(); as currentInvoice) {
+        <div class="invoice-detail">
+        <!-- Invoice Header -->
+        <div class="invoice-header">
+          <div>
+            <h1>Facture {{ currentInvoice.id || currentInvoice._id }}</h1>
+            <span class="payment-status" [ngClass]="getStatusClass(currentInvoice.status)">
+              {{ statusLabels[currentInvoice.status] || currentInvoice.status }}
+            </span>
+          </div>
+          <div class="invoice-meta">
+            <div class="meta-item">
+              <strong>Invoice Date:</strong>
+              <span>{{ currentInvoice.invoiceDate | date:'shortDate' }}</span>
+            </div>
+            <div class="meta-item">
+              <strong>Due Date:</strong>
+              <span>{{ currentInvoice.dueDate | date:'shortDate' }}</span>
+            </div>
+            @if (currentInvoice.paidDate) {
+              <div class="meta-item">
+                <strong>Paid Date:</strong>
+                <span>{{ currentInvoice.paidDate | date:'shortDate' }}</span>
+              </div>
+            }
+            @if (currentInvoice.emailedAt) {
+              <div class="meta-item">
+                <strong>Dernier envoi:</strong>
+                <span>{{ currentInvoice.emailedAt | date:'short' }}</span>
+              </div>
+            }
+          </div>
+        </div>
+
+        <div class="invoice-content">
+          <!-- Client Information -->
+          <div class="invoice-section">
+            <h2>Bill To</h2>
+            <div class="client-details">
+              <p><strong>{{ currentInvoice.clientName }}</strong></p>
+              <p>{{ currentInvoice.clientAddress || 'Adresse non renseignee' }}</p>
+              <p>{{ currentInvoice.clientEmail || 'Email non renseigne' }}</p>
+              <p>{{ currentInvoice.clientPhone || 'Tel non renseigne' }}</p>
+            </div>
+          </div>
+
+          <!-- Device Information -->
+          <div class="invoice-section">
+            <h2>Device Information</h2>
+            <div class="device-details">
+              <p><strong>{{ currentInvoice.deviceName }}</strong></p>
+              <p>{{ currentInvoice.deviceType || 'Non defini' }}</p>
+              <p>Ticket: {{ getTicketRef(currentInvoice) }}</p>
+            </div>
+          </div>
+
+          <!-- Invoice Items -->
+          <div class="invoice-section full-width">
+            <h2>Items</h2>
+            <table class="items-table">
+              <thead>
+                <tr>
+                  <th>Description</th>
+                  <th>Quantity</th>
+                  <th>Unit Price</th>
+                  <th>Total</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (item of currentInvoice.items; track item.description) {
+                  <tr>
+                    <td>{{ item.description }}</td>
+                    <td>{{ item.quantity }}</td>
+                    <td>{{ formatCurrency(item.unitPrice) }}</td>
+                    <td>{{ formatCurrency(item.total) }}</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+
+          <!-- Invoice Summary -->
+          <div class="invoice-summary">
+            <div class="summary-row">
+              <span>Subtotal:</span>
+              <span>{{ formatCurrency(currentInvoice.subtotal) }}</span>
+            </div>
+            <div class="summary-row">
+              <span>TVA ({{ (currentInvoice.vatRate || 0) * 100 | number:'1.0-0' }}%):</span>
+              <span>{{ formatCurrency(currentInvoice.tax) }}</span>
+            </div>
+            <div class="summary-row total">
+              <span>Total:</span>
+              <span>{{ formatCurrency(currentInvoice.total) }}</span>
+            </div>
+          </div>
+        </div>
+        </div>
+      } @else {
+        <div class="not-found">
+          <p>Facture introuvable</p>
+          <button class="btn-primary" (click)="router.navigate(['/invoices'])">Retour aux factures</button>
+        </div>
+      }
+    }
+  </main>
+</div>
+

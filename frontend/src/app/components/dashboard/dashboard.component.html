@@ -1,0 +1,209 @@
+<div class="dashboard-container">
+  <app-header></app-header>
+
+  <!-- Main Content -->
+  <main class="dashboard-main">
+    <div class="dashboard-overview">
+      <h1>Dashboard Overview</h1>
+      <p class="welcome-message">Welcome back, {{ user()?.name }}</p>
+    </div>
+
+    <!-- Action Cards -->
+    <div class="action-cards" *appHasRole="[UserRole.ADMIN, UserRole.RSC, UserRole.RESP]">
+      <div class="action-card primary" *appHasPermission="Permission.CREATE_DEPOSITS">
+        <div class="card-icon">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <rect x="3" y="3" width="18" height="18" rx="2"/>
+            <line x1="9" y1="3" x2="9" y2="21"/>
+          </svg>
+        </div>
+        <div class="card-content">
+          <h3>New Deposit</h3>
+          <p>Create Repair Ticket</p>
+        </div>
+      </div>
+
+      <div class="action-card" *appHasPermission="Permission.MANAGE_CLIENTS">
+        <div class="card-icon">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/>
+            <circle cx="9" cy="7" r="4"/>
+            <path d="M23 21v-2a4 4 0 0 0-3-3.87"/>
+            <path d="M16 3.13a4 4 0 0 1 0 7.75"/>
+          </svg>
+        </div>
+        <div class="card-content">
+          <h3>Manage Clients</h3>
+          <p>{{ stats.clients }} Registered</p>
+        </div>
+      </div>
+
+      <div class="action-card" *appHasPermission="Permission.VIEW_TICKETS">
+        <div class="card-icon">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+            <polyline points="14 2 14 8 20 8"/>
+          </svg>
+        </div>
+        <div class="card-content">
+          <h3>View All Tickets</h3>
+          <p>{{ stats.total }} Total</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Statistics Cards -->
+    <div class="stats-grid" *appHasPermission="Permission.VIEW_STATISTICS">
+      <div class="stat-card">
+        <div class="stat-icon">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <line x1="18" y1="20" x2="18" y2="10"/>
+            <line x1="12" y1="20" x2="12" y2="4"/>
+            <line x1="6" y1="20" x2="6" y2="14"/>
+          </svg>
+        </div>
+        <div class="stat-content">
+          <span class="stat-label">Total</span>
+          <span class="stat-value">{{ stats.total }}</span>
+        </div>
+      </div>
+
+      <div class="stat-card">
+        <div class="stat-icon">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="12" cy="12" r="10"/>
+            <polyline points="12 6 12 12 16 14"/>
+          </svg>
+        </div>
+        <div class="stat-content">
+          <span class="stat-label">Pending</span>
+          <span class="stat-value">{{ stats.pending }}</span>
+        </div>
+      </div>
+
+      <div class="stat-card">
+        <div class="stat-icon">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <rect x="3" y="3" width="18" height="18" rx="2"/>
+          </svg>
+        </div>
+        <div class="stat-content">
+          <span class="stat-label">In Progress</span>
+          <span class="stat-value">{{ stats.inProgress }}</span>
+        </div>
+      </div>
+
+      <div class="stat-card">
+        <div class="stat-icon">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <polyline points="20 6 9 17 4 12"/>
+          </svg>
+        </div>
+        <div class="stat-content">
+          <span class="stat-label">Repaired</span>
+          <span class="stat-value">{{ stats.repaired }}</span>
+        </div>
+      </div>
+
+      <div class="stat-card">
+        <div class="stat-icon">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="12" cy="12" r="10"/>
+            <line x1="15" y1="9" x2="9" y2="15"/>
+            <line x1="9" y1="9" x2="15" y2="15"/>
+          </svg>
+        </div>
+        <div class="stat-content">
+          <span class="stat-label">Irreparable</span>
+          <span class="stat-value">{{ stats.irreparable }}</span>
+        </div>
+      </div>
+
+      <div class="stat-card">
+        <div class="stat-icon">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <polyline points="20 6 9 17 4 12"/>
+          </svg>
+        </div>
+        <div class="stat-content">
+          <span class="stat-label">Completed</span>
+          <span class="stat-value">{{ stats.completed }}</span>
+        </div>
+      </div>
+
+      <div class="stat-card" *appHasPermission="Permission.VIEW_REVENUE">
+        <div class="stat-icon">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <line x1="12" y1="1" x2="12" y2="23"/>
+            <path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/>
+          </svg>
+        </div>
+        <div class="stat-content">
+          <span class="stat-label">Revenue</span>
+          <span class="stat-value">TND {{ stats.revenue }}</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Ticket Lists -->
+    <div class="tickets-section">
+      <div class="tickets-column">
+        <h2>Recent Tickets</h2>
+        <div class="ticket-list">
+          @for (ticket of recentTickets; track ticket.id) {
+            <div class="ticket-item">
+              <div class="ticket-info">
+                <span class="ticket-id">{{ ticket.id }}</span>
+                <span class="ticket-client">{{ ticket.client }}</span>
+                <span class="ticket-device">{{ ticket.device }}</span>
+              </div>
+              <span class="ticket-status" [ngClass]="getStatusClass(ticket.status)">
+                @if (ticket.status === 'Completed') {
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <polyline points="20 6 9 17 4 12"/>
+                  </svg>
+                } @else if (ticket.status === 'Pending') {
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <circle cx="12" cy="12" r="10"/>
+                    <polyline points="12 6 12 12 16 14"/>
+                  </svg>
+                } @else if (ticket.status === 'Repaired') {
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <polyline points="20 6 9 17 4 12"/>
+                  </svg>
+                } @else if (ticket.status === 'In Progress') {
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <rect x="3" y="3" width="18" height="18" rx="2"/>
+                  </svg>
+                }
+                {{ ticket.status }}
+              </span>
+            </div>
+          }
+        </div>
+      </div>
+
+      <div class="tickets-column" *appHasPermission="Permission.VIEW_URGENT_TICKETS">
+        <div class="urgent-header">
+          <h2>Urgent Tickets</h2>
+          <span class="urgent-badge">{{ urgentTickets.length }} urgent</span>
+        </div>
+        <div class="ticket-list">
+          @for (ticket of urgentTickets; track ticket.id) {
+            <div class="ticket-item urgent">
+              <div class="ticket-info">
+                <span class="ticket-id">{{ ticket.id }}</span>
+                <span class="ticket-client">{{ ticket.client }}</span>
+                <span class="ticket-device">{{ ticket.device }}</span>
+                @if (ticket.dueIn !== null) {
+                  <span class="ticket-due">Due in {{ ticket.dueIn }} days</span>
+                }
+              </div>
+              <a href="#" class="update-link">Update</a>
+            </div>
+          }
+        </div>
+      </div>
+    </div>
+  </main>
+</div>

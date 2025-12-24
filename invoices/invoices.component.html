@@ -1,0 +1,136 @@
+<div class="page-container">
+  <app-header></app-header>
+
+  <main class="page-main">
+    <div class="page-header">
+      <h1>Invoices</h1>
+    </div>
+
+    @if (successMessage()) {
+      <div class="banner success">{{ successMessage() }}</div>
+    }
+
+    @if (error()) {
+      <div class="banner error">{{ error() }}</div>
+    }
+
+    <!-- Revenue Summary -->
+    <div class="revenue-summary" *appHasPermission="Permission.VIEW_REVENUE">
+      <div class="summary-card">
+        <div class="summary-label">Total factures</div>
+        <div class="summary-value">TND {{ revenueSummary().total | number: '1.2-2' }}</div>
+      </div>
+      <div class="summary-card paid">
+        <div class="summary-label">Encaisse</div>
+        <div class="summary-value">TND {{ revenueSummary().paid | number: '1.2-2' }}</div>
+      </div>
+      <div class="summary-card pending">
+        <div class="summary-label">En attente</div>
+        <div class="summary-value">TND {{ revenueSummary().outstanding | number: '1.2-2' }}</div>
+      </div>
+      <div class="summary-card neutral">
+        <div class="summary-label">Pipeline</div>
+        <div class="summary-meta">{{ revenueSummary().issued }} factures &middot; {{ revenueSummary().drafts }} brouillons</div>
+      </div>
+    </div>
+
+    <!-- Filters -->
+    <div class="filters-section">
+      <div class="search-box">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="11" cy="11" r="8"/>
+          <path d="m21 21-4.35-4.35"/>
+        </svg>
+        <input 
+          type="text" 
+          placeholder="Search invoices..."
+          [(ngModel)]="searchTerm"
+          class="search-input"
+        />
+      </div>
+
+      <select [(ngModel)]="statusFilter" (ngModelChange)="onStatusFilterChange()" class="filter-select">
+        <option *ngFor="let option of statusOptions" [value]="option.value">{{ option.label }}</option>
+      </select>
+    </div>
+
+    @if (loading()) {
+      <div class="loading-state">
+        <p>Loading invoices...</p>
+      </div>
+    }
+
+    <!-- Invoices List -->
+    @if (!loading()) {
+      <div class="invoices-table">
+        <table>
+          <thead>
+            <tr>
+              <th>Invoice ID</th>
+              <th>Ticket ID</th>
+              <th>Client</th>
+              <th>Device</th>
+              <th>Invoice Date</th>
+              <th>Due Date</th>
+              <th>Amount</th>
+              <th>Status</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (invoice of filteredInvoices(); track invoice.id || invoice._id) {
+              <tr>
+                <td class="invoice-id">{{ getInvoiceId(invoice) }}</td>
+                <td>{{ getTicketId(invoice.ticketId) }}</td>
+              <td>{{ invoice.clientName }}</td>
+              <td>{{ invoice.deviceName }}</td>
+                <td>{{ invoice.invoiceDate | date:'shortDate' }}</td>
+                <td>{{ invoice.dueDate | date:'shortDate' }}</td>
+                <td class="amount">{{ invoice.currency || 'TND' }} {{ invoice.total | number:'1.2-2' }}</td>
+                <td>
+                  <span class="payment-status" [ngClass]="getStatusClass(invoice.status)">
+                    {{ statusLabels[invoice.status] || invoice.status }}
+                  </span>
+                </td>
+                <td>
+                  <div class="action-buttons">
+                    <button class="icon-btn" (click)="viewInvoice(getInvoiceId(invoice))">
+                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/>
+                        <circle cx="12" cy="12" r="3"/>
+                      </svg>
+                    </button>
+                    <button class="icon-btn" (click)="downloadInvoice(invoice)" title="Exporter en PDF">
+                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <polyline points="6 9 6 2 18 2 18 9"/>
+                        <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/>
+                        <rect x="6" y="14" width="12" height="8"/>
+                      </svg>
+                    </button>
+                    <button class="icon-btn" (click)="emailInvoice(invoice)" [disabled]="loading()" title="Envoyer par email">
+                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <polyline points="22 2 11 13 2 4"/>
+                        <path d="M22 2v20H2V4"/>
+                      </svg>
+                    </button>
+                    @if (invoice.status === 'ISSUED') {
+                      <button class="icon-btn" (click)="markAsPaid(getInvoiceId(invoice))" title="Marquer payee">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                          <polyline points="20 6 9 17 4 12"/>
+                        </svg>
+                      </button>
+                    }
+                  </div>
+                </td>
+              </tr>
+            } @empty {
+              <tr>
+                <td colspan="9" class="empty-state">No invoices found</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  </main>
+</div>

@@ -1,0 +1,90 @@
+[
+  {
+    "id": "P-1001",
+    "name": "Carte mère laptop série L15",
+    "partNumber": "MB-L15-001",
+    "category": "Electronics",
+    "unitCost": 420.5,
+    "currency": "TND",
+    "supplier": "Stock Central",
+    "leadTimeDays": 2,
+    "stock": 8
+  },
+  {
+    "id": "P-1022",
+    "name": "Écran OLED 14 pouces",
+    "partNumber": "SCR-OLED-14",
+    "category": "Display",
+    "unitCost": 610.0,
+    "currency": "TND",
+    "supplier": "VisionParts",
+    "leadTimeDays": 5,
+    "stock": 3
+  },
+  {
+    "id": "P-1040",
+    "name": "Batterie Li-Ion 65Wh",
+    "partNumber": "BAT-65-TK",
+    "category": "Power",
+    "unitCost": 185.9,
+    "currency": "TND",
+    "supplier": "EnergyPlus",
+    "leadTimeDays": 1,
+    "stock": 15
+  },
+  {
+    "id": "P-1108",
+    "name": "Module Wi-Fi 6",
+    "partNumber": "WF6-AX200",
+    "category": "Connectivity",
+    "unitCost": 95.0,
+    "currency": "TND",
+    "supplier": "Connectix",
+    "leadTimeDays": 4,
+    "stock": 20
+  },
+  {
+    "id": "P-1150",
+    "name": "SSD NVMe 512 Go",
+    "partNumber": "SSD-NVME-512",
+    "category": "Storage",
+    "unitCost": 350.0,
+    "currency": "TND",
+    "supplier": "FastDrives",
+    "leadTimeDays": 2,
+    "stock": 12
+  },
+  {
+    "id": "P-1188",
+    "name": "Ventilateur CPU 80mm",
+    "partNumber": "FAN-CPU-80",
+    "category": "Cooling",
+    "unitCost": 65.5,
+    "currency": "TND",
+    "supplier": "AirFlow",
+    "leadTimeDays": 3,
+    "stock": 25
+  },
+  {
+    "id": "P-1205",
+    "name": "Clavier AZERTY rétro-éclairé",
+    "partNumber": "KB-AZ-RGB",
+    "category": "Input",
+    "unitCost": 210.0,
+    "currency": "TND",
+    "supplier": "TypingCo",
+    "leadTimeDays": 6,
+    "stock": 6
+  },
+  {
+    "id": "P-1250",
+    "name": "Capteur tactile 10 pouces",
+    "partNumber": "TS-10-CAP",
+    "category": "Touch",
+    "unitCost": 270.0,
+    "currency": "TND",
+    "supplier": "SenseWare",
+    "leadTimeDays": 7,
+    "stock": 4
+  }
+]

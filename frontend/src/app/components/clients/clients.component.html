@@ -1,0 +1,457 @@
+﻿<div class="page-container">
+  <app-header></app-header>
+
+  <main class="page-main">
+    <div class="page-header">
+      <div>
+        <p class="eyebrow">Gestion des clients</p>
+        <h1>Clients</h1>
+      </div>
+      <div class="header-actions">
+        <button type="button" class="btn-ghost" (click)="toggleAdvancedSearch()">
+          <span>{{ showAdvancedFilters() ? 'Masquer les filtres avances' : 'Filtres avances' }}</span>
+        </button>
+        <button class="btn-primary" (click)="showAddForm = true" *appHasPermission="Permission.MANAGE_CLIENTS">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <line x1="12" y1="5" x2="12" y2="19"/>
+            <line x1="5" y1="12" x2="19" y2="12"/>
+          </svg>
+          Ajouter un client
+        </button>
+      </div>
+    </div>
+
+    <section class="filters-card">
+      <div class="search-row">
+        <div class="search-box">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="11" cy="11" r="8"/>
+            <path d="m21 21-4.35-4.35"/>
+          </svg>
+          <input
+            type="text"
+            placeholder="Recherche rapide (nom, email, appareil...)"
+            [(ngModel)]="searchTerm"
+            class="search-input"
+            name="quickSearch"
+          />
+        </div>
+      </div>
+
+      @if (showAdvancedFilters()) {
+        <form class="advanced-filters" (ngSubmit)="applyAdvancedSearch()">
+          <div class="filter-grid">
+            <div class="form-group">
+              <label>Nom / Email</label>
+              <input
+                [ngModel]="advancedFilters().term"
+                (ngModelChange)="updateAdvancedFilter('term', $event)"
+                name="termFilter"
+                placeholder="Ex: Smith"
+              />
+            </div>
+            <div class="form-group">
+              <label>Telephone</label>
+              <input
+                [ngModel]="advancedFilters().phone"
+                (ngModelChange)="updateAdvancedFilter('phone', $event)"
+                name="phoneFilter"
+                placeholder="Ex: 555"
+              />
+            </div>
+            <div class="form-group">
+              <label>Type d'appareil</label>
+              <input
+                [ngModel]="advancedFilters().device"
+                (ngModelChange)="updateAdvancedFilter('device', $event)"
+                name="deviceFilter"
+                placeholder="Laptop, Imprimante..."
+              />
+            </div>
+            <div class="form-group">
+              <label>No serie</label>
+              <input
+                [ngModel]="advancedFilters().serialNumber"
+                (ngModelChange)="updateAdvancedFilter('serialNumber', $event)"
+                name="serialFilter"
+                placeholder="SN-123"
+              />
+            </div>
+            <div class="form-group">
+              <label>Type de client</label>
+              <select
+                [ngModel]="advancedFilters().clientType"
+                (ngModelChange)="updateAdvancedFilter('clientType', $event)"
+                name="clientTypeFilter"
+              >
+                <option value="">Tous</option>
+                <option value="INDIVIDUAL">Particulier</option>
+                <option value="COMPANY">Entreprise</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label>Statut ticket</label>
+              <select
+                [ngModel]="advancedFilters().status"
+                (ngModelChange)="updateAdvancedFilter('status', $event)"
+                name="statusFilter"
+              >
+                <option value="">Tous</option>
+                @for (status of ticketStatuses; track status) {
+                  <option [value]="status">{{ status }}</option>
+                }
+              </select>
+            </div>
+          </div>
+          <div class="filter-actions">
+            <button type="button" class="btn-secondary" (click)="resetAdvancedFilters()">Reinitialiser</button>
+            <button type="submit" class="btn-primary" [disabled]="searchLoading()">
+              @if (searchLoading()) { Recherche... } @else { Appliquer }
+            </button>
+          </div>
+        </form>
+      }
+    </section>
+
+    @if (showAddForm) {
+      <div class="add-form-card">
+        <div class="card-header">
+          <h2>Creer un nouveau client</h2>
+          <button class="btn-ghost" type="button" (click)="cancelAdd()">Fermer</button>
+        </div>
+        <form (ngSubmit)="addClient()" class="client-form">
+          <div class="form-row">
+            <div class="form-group">
+              <label>Nom complet *</label>
+              <input type="text" [(ngModel)]="newClient.name" name="name" required />
+            </div>
+            <div class="form-group">
+              <label>Email *</label>
+              <input type="email" [(ngModel)]="newClient.email" name="email" required />
+            </div>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label>Type de client *</label>
+              <select [(ngModel)]="newClient.clientType" name="clientType" (change)="handleClientTypeChange()">
+                <option value="INDIVIDUAL">Particulier</option>
+                <option value="COMPANY">Entreprise</option>
+              </select>
+            </div>
+            @if (newClient.clientType === 'COMPANY') {
+              <div class="form-group">
+                <label>Nom de l'entreprise *</label>
+                <input type="text" [(ngModel)]="newClient.companyName" name="companyName" required />
+              </div>
+            } @else {
+              <div class="form-group">
+                <label>Contact principal</label>
+                <input type="text" [(ngModel)]="newClient.contactName" name="contactName" placeholder="Personne a contacter" />
+              </div>
+            }
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label>Telephone *</label>
+              <input type="tel" [(ngModel)]="newClient.phone" name="phone" required />
+            </div>
+            <div class="form-group">
+              <label>Telephone secondaire</label>
+              <input type="tel" [(ngModel)]="newClient.secondaryPhone" name="secondaryPhone" />
+            </div>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label>Adresse *</label>
+              <input type="text" [(ngModel)]="newClient.address" name="address" required />
+            </div>
+            <div class="form-group">
+              <label>Notes internes</label>
+              <textarea [(ngModel)]="newClient.notes" name="notes" rows="1" placeholder="Preferences, precisions..."></textarea>
+            </div>
+          </div>
+
+          <div class="devices-section">
+            <div class="device-header">
+              <h3>Appareils suivis</h3>
+              <button type="button" class="btn-secondary" (click)="addDeviceRow()">Ajouter un appareil</button>
+            </div>
+            @for (device of newClient.devices; track trackDevice($index); let i = $index) {
+              <div class="device-card">
+                <div class="device-grid">
+                  <div class="form-group">
+                    <label>Alias</label>
+                    <input [(ngModel)]="device.label" name="deviceLabel{{ i }}" placeholder="Ex: Laptop direction" />
+                  </div>
+                  <div class="form-group">
+                    <label>Type *</label>
+                    <input [(ngModel)]="device.type" name="deviceType{{ i }}" />
+                  </div>
+                  <div class="form-group">
+                    <label>Modele</label>
+                    <input [(ngModel)]="device.model" name="deviceModel{{ i }}" />
+                  </div>
+                  <div class="form-group">
+                    <label>No serie</label>
+                    <input [(ngModel)]="device.serialNumber" name="deviceSerial{{ i }}" />
+                  </div>
+                </div>
+                <div class="form-group">
+                  <label>Notes</label>
+                  <textarea [(ngModel)]="device.notes" name="deviceNotes{{ i }}" rows="1" placeholder="Historique ou symptomes"></textarea>
+                </div>
+                @if (newClient.devices.length > 1) {
+                  <button type="button" class="btn-ghost delete" (click)="removeDeviceRow(i)">Supprimer cet appareil</button>
+                }
+              </div>
+            }
+          </div>
+
+          <div class="form-actions">
+            <button type="button" class="btn-secondary" (click)="cancelAdd()" [disabled]="loading()">Annuler</button>
+            <button type="submit" class="btn-primary" [disabled]="loading()">
+              @if (loading()) { Creation... } @else { Creer }
+            </button>
+          </div>
+        </form>
+      </div>
+    }
+
+    @if (successMessage()) {
+      <div class="banner success">{{ successMessage() }}</div>
+    }
+
+    @if (error()) {
+      <div class="banner error">{{ error() }}</div>
+    }
+
+    @if (loading()) {
+      <div class="loading-state">Chargement des clients...</div>
+    }
+
+    <div class="content-grid" [class.dimmed]="loading()">
+      <section class="clients-column">
+        <h2 class="section-title">Liste des clients</h2>
+        @if (searchLoading()) {
+          <div class="loading-state subtle">Recherche avancee en cours...</div>
+        }
+        <div class="clients-grid">
+          @for (client of filteredClients(); track client.id || client._id) {
+            <div class="client-card" (click)="selectClient(client)" [class.selected]="(selectedClient()?.id || selectedClient()?._id) === (client.id || client._id)">
+              <div class="client-header">
+                <div>
+                  <p class="client-type" [class.company]="client.clientType === 'COMPANY'">{{ client.clientType === 'COMPANY' ? 'Entreprise' : 'Particulier' }}</p>
+                  <h3>{{ client.name }}</h3>
+                  @if (client.companyName) {
+                    <p class="muted">{{ client.companyName }}</p>
+                  }
+                </div>
+                <div class="client-actions" *appHasPermission="Permission.MANAGE_CLIENTS">
+                  <button class="icon-btn" (click)="$event.stopPropagation(); editClient(client.id || client._id || '')">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                      <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/>
+                      <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/>
+                    </svg>
+                  </button>
+                  <button class="icon-btn delete" (click)="$event.stopPropagation(); deleteClient(client.id || client._id || '')">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                      <polyline points="3 6 5 6 21 6"/>
+                      <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>
+                    </svg>
+                  </button>
+                </div>
+              </div>
+
+              <div class="client-info">
+                <div class="info-item">
+                  <span>Email</span>
+                  <strong>{{ client.email }}</strong>
+                </div>
+                <div class="info-item">
+                  <span>Telephone</span>
+                  <strong>{{ client.phone }}</strong>
+                </div>
+                @if (client.secondaryPhone) {
+                  <div class="info-item">
+                    <span>Secondaire</span>
+                    <strong>{{ client.secondaryPhone }}</strong>
+                  </div>
+                }
+                <div class="info-item">
+                  <span>Adresse</span>
+                  <strong>{{ client.address }}</strong>
+                </div>
+                <div class="device-tags">
+                  @if (client.devices?.length) {
+                    <span class="tag" *ngFor="let device of client.devices | slice:0:3">{{ device.type || device.label }}</span>
+                    @if ((client.devices?.length || 0) > 3) {
+                      <span class="tag muted">+{{ (client.devices?.length || 0) - 3 }}</span>
+                    }
+                  } @else {
+                    <span class="tag muted">Aucun appareil enregistre</span>
+                  }
+                </div>
+                <div class="ticket-count">
+                  <strong>{{ client.ticketCount || 0 }}</strong> ticket{{ (client.ticketCount || 0) !== 1 ? 's' : '' }} suivis
+                </div>
+              </div>
+            </div>
+          } @empty {
+            <div class="empty-state">
+              <p>Aucun client ne correspond a la recherche.</p>
+            </div>
+          }
+        </div>
+      </section>
+
+      <aside class="details-column">
+        @if (selectedClient(); as detail) {
+          <div class="details-card">
+            <div class="details-header">
+              <div>
+                <p class="eyebrow">{{ detail.clientType === 'COMPANY' ? 'Entreprise' : 'Particulier' }}</p>
+                <h2>{{ detail.name }}</h2>
+                <p class="muted">{{ detail.email }}</p>
+              </div>
+                <button class="btn-ghost close-details" type="button" (click)="clearSelection()">Fermer</button>
+              </div>
+
+              <div class="metrics-grid">
+                <div class="metric-card">
+                  <span class="metric-value">{{ clientMetrics().totalTickets }}</span>
+                  <p class="metric-label">Total demandes</p>
+                </div>
+                <div class="metric-card">
+                  <span class="metric-value">{{ clientMetrics().activeTickets }}</span>
+                  <p class="metric-label">Tickets actifs</p>
+                </div>
+                <div class="metric-card">
+                  <span class="metric-value">{{ formattedDate(clientMetrics().lastTicketDate) }}</span>
+                  <p class="metric-label">Dernier dossier</p>
+                </div>
+                <div class="metric-card">
+                  <span class="metric-value">{{ clientMetrics().totalLaborHours | number:'1.1-1' }} h</span>
+                  <p class="metric-label">Heures main-d'oeuvre</p>
+                </div>
+                <div class="metric-card">
+                  <span class="metric-value">TND {{ clientMetrics().totalLaborCost | number:'1.2-2' }}</span>
+                  <p class="metric-label">Cout main-d'oeuvre</p>
+                </div>
+                <div class="metric-card">
+                  <span class="metric-value">TND {{ clientMetrics().totalPartsCost | number:'1.2-2' }}</span>
+                  <p class="metric-label">Pièces</p>
+                </div>
+                <div class="metric-card">
+                  <span class="metric-value">TND {{ clientMetrics().totalRevenue | number:'1.2-2' }}</span>
+                  <p class="metric-label">Total facturé</p>
+                </div>
+            </div>
+
+            <div class="detail-section">
+              <h3>Coordonnees</h3>
+              <div class="detail-grid">
+                <div>
+                  <span class="label">Telephone</span>
+                  <p>{{ detail.phone }}</p>
+                </div>
+                <div>
+                  <span class="label">Adresse</span>
+                  <p>{{ detail.address }}</p>
+                </div>
+                @if (detail.secondaryPhone) {
+                  <div>
+                    <span class="label">Secondaire</span>
+                    <p>{{ detail.secondaryPhone }}</p>
+                  </div>
+                }
+                @if (detail.companyName) {
+                  <div>
+                    <span class="label">Entreprise</span>
+                    <p>{{ detail.companyName }}</p>
+                  </div>
+                }
+                @if (detail.contactName) {
+                  <div>
+                    <span class="label">Contact</span>
+                    <p>{{ detail.contactName }}</p>
+                  </div>
+                }
+              </div>
+            </div>
+
+            <div class="detail-section">
+              <h3>Appareils suivis</h3>
+              @if (detail.devices?.length) {
+                <div class="device-list">
+                  @for (device of detail.devices; track device.serialNumber || device.label || $index) {
+                    <div class="device-item">
+                      <div>
+                        <p class="device-title">{{ device.label || device.type || 'Appareil' }}</p>
+                        <p class="muted">{{ device.type }} - {{ device.model }}</p>
+                      </div>
+                      <p class="muted">{{ device.serialNumber || 'No serie inconnu' }}</p>
+                    </div>
+                  }
+                </div>
+              } @else {
+                <p class="muted">Aucun appareil renseigne pour ce client.</p>
+              }
+            </div>
+
+            <div class="detail-section">
+              <h3>Historique des interventions</h3>
+              @if (detailLoading()) {
+                <div class="loading-state subtle">Chargement de l'historique...</div>
+              } @else if (clientHistory().length) {
+                <div class="history-list">
+                  @for (ticket of clientHistory(); track ticket.id) {
+                    <div class="history-item">
+                      <div class="history-row">
+                        <div>
+                          <p class="device-title">{{ ticket.deviceName }} - {{ ticket.deviceType }}</p>
+                          <p class="muted">{{ ticket.issueDescription }}</p>
+                        </div>
+                        <div class="history-meta">
+                          <span class="status-pill">{{ ticket.status }}</span>
+                          <p class="muted">Cree le {{ formattedDate(ticket.depositDate) }}</p>
+                        </div>
+                      </div>
+                      <div class="history-finance">
+                        <div>
+                          <span class="label">Heures MO</span>
+                          <p>{{ (ticket.laborDurationHours || 0) | number:'1.1-1' }}</p>
+                        </div>
+                        <div>
+                          <span class="label">Main-d'oeuvre</span>
+                          <p>TND {{ (ticket.laborCost || 0) | number:'1.2-2' }}</p>
+                        </div>
+                        <div>
+                          <span class="label">Pieces</span>
+                          <p>TND {{ (ticket.partsCost || 0) | number:'1.2-2' }}</p>
+                        </div>
+                        <div>
+                          <span class="label">Total</span>
+                          <p class="amount">TND {{ (ticket.totalCost || 0) | number:'1.2-2' }}</p>
+                        </div>
+                      </div>
+                    </div>
+                  }
+                </div>
+              } @else {
+                <p class="muted">Aucun ticket pour le moment.</p>
+              }
+            </div>
+          </div>
+        } @else {
+          <div class="details-placeholder">
+            <h3>Selectionnez un client</h3>
+            <p>Choisissez un client dans la liste pour afficher ses coordonnees et son historique.</p>
+          </div>
+        }
+      </aside>
+    </div>
+  </main>
+</div>

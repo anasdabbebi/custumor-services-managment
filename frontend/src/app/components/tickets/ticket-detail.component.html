@@ -1,0 +1,296 @@
+<div class="page-container">
+  <app-header></app-header>
+
+  <main class="page-main">
+    <div class="page-header">
+      <button class="btn-back" (click)="router.navigate(['/tickets'])">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <polyline points="15 18 9 12 15 6"/>
+        </svg>
+        Back to Tickets
+      </button>
+      <div class="header-actions">
+        <button class="btn-secondary" (click)="downloadPdf('label')" *appHasPermission="Permission.VIEW_TICKETS">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+            <polyline points="7 10 12 15 17 10"/>
+            <line x1="12" y1="15" x2="12" y2="3"/>
+          </svg>
+          Étiquette PDF
+        </button>
+         <button class="btn-secondary" (click)="downloadPdf('ticket')" *appHasPermission="Permission.VIEW_TICKETS">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <rect x="3" y="4" width="18" height="16" rx="2" ry="2"/>
+            <line x1="7" y1="8" x2="17" y2="8"/>
+            <line x1="7" y1="12" x2="17" y2="12"/>
+            <line x1="7" y1="16" x2="13" y2="16"/>
+          </svg>
+          Fiche PDF
+        </button>
+         <button class="btn-secondary" (click)="generateInvoice()" *appHasPermission="Permission.MANAGE_INVOICES">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+            <polyline points="14 2 14 8 20 8"/>
+            <line x1="16" y1="13" x2="8" y2="13"/>
+            <line x1="16" y1="17" x2="8" y2="17"/>
+          </svg>
+          Generate Invoice
+        </button>
+      </div>
+    </div>
+
+    @if (error()) {
+      <div class="error-banner">{{ error() }}</div>
+    }
+
+    @if (loading()) {
+      <div class="loading-state">Chargement du ticket...</div>
+    }
+
+    @if (!loading() && ticket) {
+      <div class="ticket-detail">
+        <div class="detail-header">
+          <div>
+            <h1>{{ ticket.id }}</h1>
+            <span class="ticket-status" [ngClass]="getStatusClass(ticket.status)">
+              {{ formatStatus(ticket.status) }}
+            </span>
+          </div>
+          <div class="status-update" *appHasPermission="Permission.UPDATE_TICKET_STATUS">
+            <select [(ngModel)]="newStatus" class="status-select">
+              @for (status of statusOptions; track status) {
+                <option [value]="status">{{ formatStatus(status) }}</option>
+              }
+            </select>
+            <textarea [(ngModel)]="statusNote" placeholder="Commentaire" class="status-note"></textarea>
+            <button class="btn-primary" [disabled]="savingStatus()" (click)="updateStatus()">
+              {{ savingStatus() ? 'Mise à jour...' : 'Mettre à jour' }}
+            </button>
+          </div>
+        </div>
+
+        @if (ticket.readyNotificationStatus === 'SENT') {
+          <div class="notification-banner success">
+            Client notifié le {{ ticket.readyNotificationSentAt | date:'short' }} • Canal {{ ticket.readyNotificationChannel || 'EMAIL' }}.
+          </div>
+        } @else if (ticket.readyNotificationStatus === 'FAILED') {
+          <div class="notification-banner warning">
+            La notification client n'a pas pu être envoyée : {{ ticket.readyNotificationError || 'Erreur inconnue' }}.
+          </div>
+        }
+
+        <div class="detail-grid">
+          <div class="detail-section">
+            <h2>Client Information</h2>
+            <div class="info-group">
+              <div class="info-item">
+                <strong>Name:</strong>
+                <span>{{ ticket.clientName }}</span>
+              </div>
+              <div class="info-item">
+                <strong>Email:</strong>
+                <span>{{ ticket.clientEmail }}</span>
+              </div>
+              <div class="info-item">
+                <strong>Phone:</strong>
+                <span>{{ ticket.clientPhone }}</span>
+              </div>
+              <div class="info-item">
+                <strong>Address:</strong>
+                <span>{{ ticket.clientAddress }}</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="detail-section">
+            <h2>Device Information</h2>
+            <div class="info-group">
+              <div class="info-item" *ngIf="ticket.deviceBrand">
+                <strong>Marque:</strong>
+                <span>{{ ticket.deviceBrand }}</span>
+              </div>
+              <div class="info-item" *ngIf="ticket.deviceModel">
+                <strong>Modèle:</strong>
+                <span>{{ ticket.deviceModel }}</span>
+              </div>
+              <div class="info-item">
+                <strong>Device Name:</strong>
+                <span>{{ ticket.deviceName }}</span>
+              </div>
+              <div class="info-item">
+                <strong>Type:</strong>
+                <span>{{ ticket.deviceType }}</span>
+              </div>
+              <div class="info-item" *ngIf="ticket.deviceSerial">
+                <strong>Serial Number:</strong>
+                <span>{{ ticket.deviceSerial }}</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="detail-section full-width">
+            <h2>Issue Description</h2>
+            <p class="issue-description">{{ ticket.issueDescription }}</p>
+            @if (ticket.finalDiagnosis) {
+              <div class="diagnosis">
+                <strong>Diagnostic final:</strong>
+                <span>{{ ticket.finalDiagnosis }}</span>
+              </div>
+            }
+          </div>
+
+          <div class="detail-section">
+            <h2>Important Dates</h2>
+            <div class="info-group">
+              <div class="info-item">
+                <strong>Deposit Date:</strong>
+                <span>{{ ticket.depositDate }}</span>
+              </div>
+              <div class="info-item">
+                <strong>Estimated Return:</strong>
+                <span>{{ ticket.estimatedReturnDate }}</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="detail-section">
+            <h2>Repair Details</h2>
+            <div class="info-group">
+              <div class="info-item">
+                <strong>Durée main-d'œuvre:</strong>
+                <span>{{ ticket.laborDurationHours || 0 }} h</span>
+              </div>
+              <div class="info-item">
+                <strong>Parts Cost:</strong>
+                <span>TND {{ ticket.partsCost }}</span>
+              </div>
+              <div class="info-item">
+                <strong>Labor Cost:</strong>
+                <span>TND {{ ticket.laborCost }}</span>
+              </div>
+              <div class="info-item total-cost">
+                <strong>Total Cost:</strong>
+                <span>TND {{ ticket.totalCost }}</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="detail-section full-width" *appHasPermission="Permission.MANAGE_TICKETS">
+            <h2>Assignation technicien</h2>
+            <div class="assign-grid">
+              <select [(ngModel)]="selectedTechnician" class="status-select">
+                <option value="">Sélectionner un technicien</option>
+                @for (tech of technicians; track tech._id || tech.id) {
+                  <option [value]="tech._id || tech.id">{{ tech.name }}</option>
+                }
+              </select>
+              <button class="btn-primary" [disabled]="assigningTechnician() || !selectedTechnician" (click)="assignTechnician()">
+                {{ assigningTechnician() ? 'Assignation...' : 'Assigner' }}
+              </button>
+              <div class="current-tech" *ngIf="technicianName()">
+                Actuellement: {{ technicianName() }}
+              </div>
+              <div class="technician-tasks" *ngIf="technicianTaskCount">
+                <strong>{{ technicianTaskCount }} ticket(s) ouverts</strong>
+                <ul>
+                  @for (task of technicianTasksPreview; track task.id || task._id) {
+                    <li>
+                      {{ task.id || task._id }} · {{ formatStatus(task.status) }}
+                    </li>
+                  }
+                </ul>
+              </div>
+            </div>
+          </div>
+
+          @if (ticket.usedParts?.length) {
+            <div class="detail-section full-width">
+              <h2>Pièces utilisées</h2>
+              <table class="parts-table">
+                <thead>
+                  <tr>
+                    <th>Nom</th>
+                    <th>Réf.</th>
+                    <th>Qté</th>
+                    <th>Prix unitaire</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (part of ticket.usedParts; track part.name) {
+                    <tr>
+                      <td>{{ part.name }}</td>
+                      <td>{{ part.partNumber || '—' }}</td>
+                      <td>{{ part.quantity }}</td>
+                      <td>{{ part.unitCost | currency:'TND' }}</td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          }
+
+          @if (ticket.notes?.length) {
+            <div class="detail-section full-width">
+              <h2>Notes atelier</h2>
+              <ul class="notes-list">
+                @for (note of ticket.notes; track note) {
+                  <li>{{ note }}</li>
+                }
+              </ul>
+            </div>
+          }
+
+          @if (ticket.workshopComment) {
+            <div class="detail-section full-width">
+              <h2>Commentaire atelier</h2>
+              <p class="issue-description">{{ ticket.workshopComment }}</p>
+            </div>
+          }
+
+          @if (ticket.statusHistory && ticket.statusHistory.length) {
+            <div class="detail-section full-width">
+              <h2>Historique des statuts</h2>
+              <div class="timeline">
+                @for (history of ticket.statusHistory; track history.date) {
+                  <div class="timeline-item">
+                    <div class="timeline-marker"></div>
+                    <div class="timeline-content">
+                      <div class="timeline-status" [ngClass]="getStatusClass(history.status)">
+                        {{ formatStatus(history.status) }}
+                      </div>
+                      <div class="timeline-meta">
+                        <span>{{ history.date | date:'short' }}</span>
+                        <span>par {{ history.updatedBy }}</span>
+                      </div>
+                    </div>
+                  </div>
+                }
+              </div>
+            </div>
+          }
+
+          @if (ticket.activityLog?.length) {
+            <div class="detail-section full-width">
+              <h2>Historique des modifications</h2>
+              <ul class="activity-log">
+                @for (activity of ticket.activityLog; track activity.timestamp) {
+                  <li>
+                    <strong>{{ activity.action }}</strong>
+                    <span>({{ activity.timestamp | date:'short' }}) · {{ activity.performedBy }}</span>
+                    <div *ngIf="activity.field">Champ: {{ activity.field }}</div>
+                  </li>
+                }
+              </ul>
+            </div>
+          }
+        </div>
+      </div>
+    } @else {
+      <div class="not-found">
+        <p>Ticket not found</p>
+        <button class="btn-primary" (click)="router.navigate(['/tickets'])">Back to Tickets</button>
+      </div>
+    }
+  </main>
+</div>
+

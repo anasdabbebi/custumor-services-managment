@@ -1,0 +1,108 @@
+<div class="client-dashboard-page page-container">
+  <app-header></app-header>
+
+  <main class="page-main">
+    <div class="page-header">
+      <div>
+        <p class="eyebrow">Client Dashboard</p>
+        <h1>Bonjour, {{ auth.user()?.name }}</h1>
+        <p class="subtitle">Suivez vos demandes de service et créez-en de nouvelles en quelques clics.</p>
+      </div>
+      <a class="btn-primary" href="#client-request-form">Nouvelle demande</a>
+    </div>
+
+    <section class="stats-row">
+      <div class="stat-card">
+        <span>Total demandes</span>
+        <strong>{{ requestStats.total }}</strong>
+      </div>
+      <div class="stat-card">
+        <span>Ouvertes</span>
+        <strong>{{ requestStats.open }}</strong>
+      </div>
+      <div class="stat-card">
+        <span>En cours</span>
+        <strong>{{ requestStats.inProgress }}</strong>
+      </div>
+      <div class="stat-card">
+        <span>Terminées</span>
+        <strong>{{ requestStats.completed }}</strong>
+      </div>
+      <div class="stat-card">
+        <span>Annulées</span>
+        <strong>{{ requestStats.cancelled }}</strong>
+      </div>
+    </section>
+
+    <section class="panel-grid">
+      <article class="panel" id="client-request-form">
+        <div class="panel-header">
+          <div>
+            <p class="eyebrow">Nouvelle demande</p>
+            <h2>Créer une intervention</h2>
+          </div>
+          <span class="helper">Client · {{ auth.user()?.email }}</span>
+        </div>
+
+        <form class="request-form" (ngSubmit)="create()">
+          <label for="request-title">Titre</label>
+          <input
+            id="request-title"
+            type="text"
+            [(ngModel)]="title"
+            name="title"
+            placeholder="Ex: Photocopieur en panne"
+            required
+          />
+
+          <label for="request-description">Description</label>
+          <textarea
+            id="request-description"
+            [(ngModel)]="description"
+            name="description"
+            rows="4"
+            placeholder="Détaillez le problème rencontré"
+            required
+          ></textarea>
+
+          <button type="submit" class="btn-primary" [disabled]="!title.trim() || !description.trim()">
+            Enregistrer la demande
+          </button>
+        </form>
+      </article>
+
+      <article class="panel">
+        <div class="panel-header">
+          <div>
+            <p class="eyebrow">Vos demandes</p>
+            <h2>Historique récent</h2>
+          </div>
+          <span class="badge">{{ requests.length }}</span>
+        </div>
+
+        @if (!requests.length) {
+          <div class="empty-state">
+            Aucune demande pour le moment. Créez votre première intervention !
+          </div>
+        } @else {
+          <div class="request-list">
+            @for (r of requests; track r.id || r.title) {
+              <article class="request-item">
+                <div class="item-header">
+                  <div>
+                    <h3>{{ r.title }}</h3>
+                    <p class="meta">Créée le {{ r.createdAt | date:'dd MMM yyyy à HH:mm' }}</p>
+                  </div>
+                  <span class="status-pill" [ngClass]="r.status">
+                    {{ statusLabels[r.status] }}
+                  </span>
+                </div>
+                <p class="description">{{ r.description || 'Aucune description fournie.' }}</p>
+              </article>
+            }
+          </div>
+        }
+      </article>
+    </section>
+  </main>
+</div>

@@ -1,0 +1,252 @@
+<div class="page-container">
+  <app-header></app-header>
+
+  <main class="page-main">
+    <div class="page-header">
+      <h1>Tickets</h1>
+      <button class="btn-primary" *appHasPermission="Permission.CREATE_TICKETS" (click)="toggleCreateForm()">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <line x1="12" y1="5" x2="12" y2="19"/>
+          <line x1="5" y1="12" x2="19" y2="12"/>
+        </svg>
+        New Ticket
+      </button>
+    </div>
+
+    @if (showCreateForm) {
+      <section class="create-ticket-card" *appHasPermission="Permission.CREATE_TICKETS">
+        <div class="card-header">
+          <h2>Créer un ticket</h2>
+          <button class="btn-ghost" type="button" (click)="toggleCreateForm()">Fermer</button>
+        </div>
+        <form class="ticket-form" (ngSubmit)="createTicket()">
+          <div class="form-row">
+            <div class="form-group">
+              <label>Client *</label>
+              <select [(ngModel)]="selectedClientId" (ngModelChange)="onClientSelection($event)" name="clientSelection" required>
+                <option value="">Sélectionnez un client</option>
+                @for (client of clients(); track client._id || client.id) {
+                  <option [value]="client.id || client._id">{{ client.name }} · {{ client.email }}</option>
+                }
+              </select>
+            </div>
+            <div class="form-group">
+              <label>Email</label>
+              <input type="email" [(ngModel)]="newTicket.clientEmail" name="clientEmail" readonly />
+            </div>
+            <div class="form-group">
+              <label>Téléphone</label>
+              <input type="text" [(ngModel)]="newTicket.clientPhone" name="clientPhone" readonly />
+            </div>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label>Adresse</label>
+              <input type="text" [(ngModel)]="newTicket.clientAddress" name="clientAddress" readonly />
+            </div>
+            <div class="form-group">
+              <label>Statut</label>
+              <select [(ngModel)]="newTicket.status" name="status">
+                @for (status of statusOptions; track status) {
+                  <option [value]="status">{{ formatStatus(status) }}</option>
+                }
+              </select>
+            </div>
+            <div class="form-group">
+              <label>Date de dépôt *</label>
+              <input type="date" [(ngModel)]="newTicket.depositDate" name="depositDate" required />
+            </div>
+            <div class="form-group">
+              <label>Date de restitution estimée *</label>
+              <input type="date" [(ngModel)]="newTicket.estimatedReturnDate" name="estimatedReturnDate" required />
+            </div>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label>Nom de l'appareil *</label>
+              <input type="text" [(ngModel)]="newTicket.deviceName" name="deviceName" required />
+            </div>
+            <div class="form-group">
+              <label>Type *</label>
+              <input type="text" [(ngModel)]="newTicket.deviceType" name="deviceType" required />
+            </div>
+            <div class="form-group">
+              <label>Marque</label>
+              <input type="text" [(ngModel)]="newTicket.deviceBrand" name="deviceBrand" />
+            </div>
+            <div class="form-group">
+              <label>Modèle</label>
+              <input type="text" [(ngModel)]="newTicket.deviceModel" name="deviceModel" />
+            </div>
+            <div class="form-group">
+              <label>Numéro de série</label>
+              <input type="text" [(ngModel)]="newTicket.deviceSerial" name="deviceSerial" />
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label>Problème / Description *</label>
+            <textarea [(ngModel)]="newTicket.issueDescription" name="issueDescription" rows="3" required></textarea>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label>Durée main-d'œuvre (h)</label>
+              <input type="number" min="0" step="0.5" [(ngModel)]="newTicket.laborDurationHours" name="laborHours" />
+            </div>
+            <div class="form-group">
+              <label>Coût pièces (TND)</label>
+              <input type="number" min="0" step="0.01" [(ngModel)]="newTicket.partsCost" (ngModelChange)="updateCostTotals()" name="partsCost" />
+            </div>
+            <div class="form-group">
+              <label>Coût main-d'œuvre (TND)</label>
+              <input type="number" min="0" step="0.01" [(ngModel)]="newTicket.laborCost" (ngModelChange)="updateCostTotals()" name="laborCost" />
+            </div>
+            <div class="form-group">
+              <label>Total (TND)</label>
+              <input type="number" min="0" step="0.01" [(ngModel)]="newTicket.totalCost" name="totalCost" readonly />
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label>Notes internes</label>
+            <textarea [(ngModel)]="newTicket.notes" name="notes" rows="2" placeholder="Informations complémentaires"></textarea>
+          </div>
+
+          <div class="form-actions">
+            <button type="button" class="btn-secondary" (click)="toggleCreateForm()" [disabled]="savingTicket()">Annuler</button>
+            <button type="submit" class="btn-primary" [disabled]="savingTicket()">
+              {{ savingTicket() ? 'Création...' : 'Créer le ticket' }}
+            </button>
+          </div>
+        </form>
+      </section>
+    }
+
+    <!-- Filters and Search -->
+    <div class="filters-section">
+      <div class="search-box">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="11" cy="11" r="8"/>
+          <path d="m21 21-4.35-4.35"/>
+        </svg>
+        <input 
+          type="text" 
+          placeholder="Search tickets by ID, client, or device..."
+          [(ngModel)]="searchTerm"
+          class="search-input"
+        />
+      </div>
+
+      <div class="filter-controls">
+        <select [(ngModel)]="statusFilter" (ngModelChange)="onStatusFilterChange()" class="filter-select">
+          <option value="all">Tous les statuts</option>
+          @for (status of statusOptions; track status) {
+            <option [value]="status">{{ formatStatus(status) }}</option>
+          }
+        </select>
+
+        <select [(ngModel)]="sortBy" class="filter-select">
+          <option value="date">Sort by Date</option>
+          <option value="status">Sort by Status</option>
+          <option value="client">Sort by Client</option>
+        </select>
+
+        <select [(ngModel)]="technicianFilter" (ngModelChange)="onTechnicianFilterChange()" class="filter-select">
+          <option value="all">Tous les techniciens</option>
+          @for (tech of technicians(); track tech._id || tech.id) {
+            <option [value]="tech._id || tech.id">{{ tech.name }}</option>
+          }
+        </select>
+      </div>
+    </div>
+
+    <!-- Error Message -->
+    @if (error()) {
+      <div class="error-message">
+        <p>{{ error() }}</p>
+      </div>
+    }
+
+    <!-- Loading State -->
+    @if (loading()) {
+      <div class="loading-state">
+        <p>Loading tickets...</p>
+      </div>
+    }
+
+    <!-- Tickets List -->
+    @if (!loading()) {
+      <div class="tickets-list">
+        @for (ticket of filteredTickets(); track ticket.id || ticket._id) {
+          <div class="ticket-card" (click)="viewTicket(getTicketId(ticket))">
+            <div class="ticket-header">
+              <span class="ticket-id">{{ getTicketId(ticket) }}</span>
+            <span class="ticket-status" [ngClass]="getStatusClass(ticket.status)">
+              {{ formatStatus(ticket.status) }}
+            </span>
+          </div>
+          
+          <div class="ticket-body">
+            <div class="ticket-info-row">
+              <strong>Client:</strong>
+              <span>{{ ticket.clientName }}</span>
+            </div>
+            <div class="ticket-info-row" *ngIf="ticket.technicianName || ticket.assignedTechnician">
+              <strong>Technicien:</strong>
+              <span>{{ getTicketTechnicianName(ticket) || 'Non assigné' }}</span>
+            </div>
+            <div class="ticket-info-row">
+              <strong>Device:</strong>
+              <span>
+                {{ ticket.deviceBrand || ticket.deviceName }}
+                <ng-container *ngIf="ticket.deviceModel"> • {{ ticket.deviceModel }}</ng-container>
+                ({{ ticket.deviceType }})
+              </span>
+            </div>
+            <div class="ticket-info-row" *ngIf="ticket.deviceSerial">
+              <strong>N° Série:</strong>
+              <span>{{ ticket.deviceSerial }}</span>
+            </div>
+            <div class="ticket-info-row">
+              <strong>Issue:</strong>
+              <span>{{ ticket.issueDescription }}</span>
+            </div>
+            <div class="ticket-info-row" *ngIf="ticket.finalDiagnosis">
+              <strong>Diagnostic:</strong>
+              <span>{{ ticket.finalDiagnosis }}</span>
+            </div>
+            <div class="ticket-info-row">
+              <strong>Deposit Date:</strong>
+              <span>{{ ticket.depositDate | date:'short' }}</span>
+            </div>
+            @if (ticket.estimatedReturnDate) {
+              <div class="ticket-info-row">
+                <strong>Estimated Return:</strong>
+                <span>{{ ticket.estimatedReturnDate | date:'short' }}</span>
+              </div>
+            }
+          </div>
+
+          <div class="ticket-footer">
+            <span class="ticket-cost" *ngIf="ticket.totalCost > 0">
+              Total: TND {{ ticket.totalCost }}
+            </span>
+            <div class="ticket-actions">
+              <button class="btn-link" (click)="$event.stopPropagation(); downloadTicket(ticket, 'ticket')">PDF</button>
+              <button class="btn-link" (click)="$event.stopPropagation(); downloadTicket(ticket, 'label')">Étiquette</button>
+              <span class="view-details">Voir →</span>
+            </div>
+          </div>
+          </div>
+        } @empty {
+          <div class="empty-state">
+            <p>No tickets found</p>
+          </div>
+        }
+      </div>
+    }
+  </main>
+</div>

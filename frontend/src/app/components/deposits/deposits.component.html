@@ -1,0 +1,165 @@
+<div class="page-container">
+  <app-header></app-header>
+
+  <main class="page-main">
+    <div class="page-header">
+      <h1>Deposits</h1>
+      <button class="btn-primary" (click)="showCreateForm = true" *appHasPermission="Permission.CREATE_DEPOSITS">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <line x1="12" y1="5" x2="12" y2="19"/>
+          <line x1="5" y1="12" x2="19" y2="12"/>
+        </svg>
+        New Deposit
+      </button>
+    </div>
+
+    <!-- Create Deposit Form -->
+    @if (showCreateForm) {
+      <div class="add-form-card">
+        <h2>Create New Deposit</h2>
+        <form (ngSubmit)="createDeposit()" class="deposit-form">
+          <div class="form-row">
+            <div class="form-group">
+              <label>Ticket ID *</label>
+              <select [(ngModel)]="newDeposit.ticketId" name="ticketId" required class="form-select">
+                <option value="">Select Ticket</option>
+                @for (ticket of tickets(); track ticket.id || ticket._id) {
+                  <option [value]="ticket.id || ticket._id">{{ ticket.id || ticket._id }} - {{ ticket.clientName }} - {{ ticket.deviceName }}</option>
+                }
+              </select>
+            </div>
+            <div class="form-group">
+              <label>Client Name *</label>
+              <input type="text" [(ngModel)]="newDeposit.clientName" name="clientName" required />
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label>Device Name *</label>
+              <input type="text" [(ngModel)]="newDeposit.deviceName" name="deviceName" required />
+            </div>
+            <div class="form-group">
+              <label>Device Type</label>
+              <select [(ngModel)]="newDeposit.deviceType" name="deviceType" class="form-select">
+                <option value="">Select Type</option>
+                <option value="Laptop">Laptop</option>
+                <option value="Printer">Printer</option>
+                <option value="Shredder">Shredder</option>
+                <option value="Monitor">Monitor</option>
+                <option value="Desktop">Desktop</option>
+              </select>
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label>Deposit Date</label>
+              <input type="date" [(ngModel)]="newDeposit.depositDate" name="depositDate" />
+            </div>
+          </div>
+          <div class="form-actions">
+            <button type="button" class="btn-secondary" (click)="cancelCreate()">Cancel</button>
+            <button type="submit" class="btn-primary">Create Deposit</button>
+          </div>
+        </form>
+      </div>
+    }
+
+    <!-- Search -->
+    <div class="search-section">
+      <div class="search-box">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="11" cy="11" r="8"/>
+          <path d="m21 21-4.35-4.35"/>
+        </svg>
+        <input 
+          type="text" 
+          placeholder="Search deposits..."
+          [(ngModel)]="searchTerm"
+          class="search-input"
+        />
+      </div>
+    </div>
+
+    <!-- Error Message -->
+    @if (error()) {
+      <div class="error-message">
+        <p>{{ error() }}</p>
+      </div>
+    }
+
+    <!-- Loading State -->
+    @if (loading()) {
+      <div class="loading-state">
+        <p>Loading deposits...</p>
+      </div>
+    }
+
+    <!-- Deposits Grid -->
+    @if (!loading()) {
+      <div class="deposits-grid">
+        @for (deposit of filteredDeposits(); track deposit.id || deposit._id) {
+          <div class="deposit-card">
+            <div class="deposit-icon">
+              {{ getDeviceIcon(deposit.deviceType) }}
+            </div>
+            
+            <div class="deposit-content">
+              <div class="deposit-header">
+                <h3>{{ getDepositId(deposit) }}</h3>
+              <span class="deposit-status" [ngClass]="getStatusClass(deposit.status)">
+                {{ deposit.status }}
+              </span>
+            </div>
+            
+            <div class="deposit-info">
+              <div class="info-row">
+                <strong>Ticket:</strong>
+                <span>{{ getTicketId(deposit.ticketId) }}</span>
+              </div>
+              <div class="info-row">
+                <strong>Client:</strong>
+                <span>{{ deposit.clientName }}</span>
+              </div>
+              <div class="info-row">
+                <strong>Device:</strong>
+                <span>{{ deposit.deviceName }}</span>
+              </div>
+              <div class="info-row">
+                <strong>Type:</strong>
+                <span>{{ deposit.deviceType }}</span>
+              </div>
+              <div class="info-row">
+                <strong>Date:</strong>
+                <span>{{ deposit.depositDate | date:'short' }}</span>
+              </div>
+            </div>
+
+            <div class="deposit-actions">
+              <button class="btn-label" (click)="viewLabel(getDepositId(deposit))">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                  <polyline points="17 8 12 3 7 8"/>
+                  <line x1="12" y1="3" x2="12" y2="15"/>
+                </svg>
+                View Label
+              </button>
+              <button class="btn-label" (click)="printLabel(getDepositId(deposit))">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <polyline points="6 9 6 2 18 2 18 9"/>
+                  <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/>
+                  <rect x="6" y="14" width="12" height="8"/>
+                </svg>
+                Print Label
+              </button>
+            </div>
+          </div>
+        </div>
+        } @empty {
+          <div class="empty-state">
+            <p>No deposits found</p>
+          </div>
+        }
+      </div>
+    }
+  </main>
+</div>

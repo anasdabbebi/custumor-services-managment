@@ -1,0 +1,19 @@
+<div class="card">
+  <h2>Client Registration</h2>
+  <div class="form-group">
+    <label>Name</label>
+    <input [(ngModel)]="name" />
+  </div>
+  <div class="form-group">
+    <label>Email</label>
+    <input [(ngModel)]="email" type="email" />
+  </div>
+  <div class="form-group">
+    <label>Password</label>
+    <input [(ngModel)]="password" type="password" />
+  </div>
+  <div class="actions">
+    <button (click)="register()">Register</button>
+  </div>
+  <div class="error" *ngIf="error">{{ error }}</div>
+</div>

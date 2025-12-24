@@ -1,0 +1,213 @@
+<div class="page-container">
+  <app-header></app-header>
+
+  <main class="page-main">
+    <div class="page-header">
+      <h1>Invoices</h1>
+      <button class="btn-primary" *appHasPermission="Permission.MANAGE_INVOICES" (click)="toggleCreateForm()">
+        {{ showCreateForm() ? 'Fermer' : 'Nouvelle facture' }}
+      </button>
+    </div>
+
+    @if (showCreateForm()) {
+      <section class="create-invoice-card" *appHasPermission="Permission.MANAGE_INVOICES">
+        <div class="card-header">
+          <h2>Créer une facture</h2>
+        </div>
+        <form class="invoice-form" (ngSubmit)="submitInvoice()">
+          <div class="form-row">
+            <div class="form-group">
+              <label>Ticket *</label>
+              <select [ngModel]="newInvoiceForm().ticketId" name="ticketSelection" (ngModelChange)="onTicketChange($event)" required>
+                <option value="">Sélectionnez un ticket</option>
+                @for (ticket of tickets(); track getTicketValue(ticket)) {
+                  <option [value]="getTicketValue(ticket)">
+                    {{ getTicketLabel(ticket) }} · {{ ticket.clientName }}
+                  </option>
+                }
+              </select>
+            </div>
+            <div class="form-group">
+              <label>Date facture *</label>
+              <input type="date" name="invoiceDate" [ngModel]="newInvoiceForm().invoiceDate" (ngModelChange)="updateFormField('invoiceDate', $event)" required>
+            </div>
+            <div class="form-group">
+              <label>Échéance *</label>
+              <input type="date" name="dueDate" [ngModel]="newInvoiceForm().dueDate" (ngModelChange)="updateFormField('dueDate', $event)" required>
+            </div>
+          </div>
+
+          @if (selectedTicket()) {
+            <div class="ticket-preview">
+              <div>
+                <strong>{{ selectedTicket()?.clientName }}</strong>
+                <p>{{ selectedTicket()?.clientEmail }}</p>
+                <p>{{ selectedTicket()?.clientPhone }}</p>
+              </div>
+              <div>
+                <strong>{{ selectedTicket()?.deviceBrand || selectedTicket()?.deviceName }}</strong>
+                <p>{{ selectedTicket()?.deviceModel || selectedTicket()?.deviceType }}</p>
+                <p>Total estimé: TND {{ selectedTicket()?.totalCost || 0 }}</p>
+              </div>
+            </div>
+          }
+
+          <div class="form-row">
+            <label class="checkbox">
+              <input type="checkbox" name="sendEmail" [ngModel]="newInvoiceForm().sendEmail" (ngModelChange)="updateFormField('sendEmail', $event)"> Envoyer la facture par email
+            </label>
+          </div>
+
+          @if (newInvoiceForm().sendEmail) {
+            <div class="form-row">
+              <div class="form-group">
+                <label>Destinataire</label>
+                <input type="email" name="emailTo" [ngModel]="newInvoiceForm().emailTo" (ngModelChange)="updateFormField('emailTo', $event)" placeholder="client@example.com" required>
+              </div>
+              <div class="form-group">
+                <label>Objet</label>
+                <input type="text" name="emailSubject" [ngModel]="newInvoiceForm().emailSubject" (ngModelChange)="updateFormField('emailSubject', $event)" required>
+              </div>
+            </div>
+            <div class="form-group">
+              <label>Message</label>
+              <textarea name="emailBody" rows="3" [ngModel]="newInvoiceForm().emailBody" (ngModelChange)="updateFormField('emailBody', $event)" placeholder="Votre facture est prête..."></textarea>
+            </div>
+          }
+
+          @if (createError()) {
+            <div class="error-message">
+              <p>{{ createError() }}</p>
+            </div>
+          }
+
+          <div class="form-actions">
+            <button type="submit" class="btn-primary" [disabled]="creating()">
+              {{ creating() ? 'Création...' : 'Créer la facture' }}
+            </button>
+            <button type="button" class="btn-secondary" (click)="toggleCreateForm()" [disabled]="creating()">Annuler</button>
+          </div>
+        </form>
+      </section>
+    }
+
+    <!-- Revenue Summary -->
+    <div class="revenue-summary" *appHasPermission="Permission.VIEW_REVENUE">
+      <div class="summary-card">
+        <div class="summary-label">Total Revenue</div>
+        <div class="summary-value">TND {{ revenueSummary().total.toFixed(2) }}</div>
+      </div>
+      <div class="summary-card paid">
+        <div class="summary-label">Paid</div>
+        <div class="summary-value">TND {{ revenueSummary().paid.toFixed(2) }}</div>
+      </div>
+      <div class="summary-card pending">
+        <div class="summary-label">Pending</div>
+        <div class="summary-value">TND {{ revenueSummary().pending.toFixed(2) }}</div>
+      </div>
+    </div>
+
+    <!-- Filters -->
+    <div class="filters-section">
+      <div class="search-box">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="11" cy="11" r="8"/>
+          <path d="m21 21-4.35-4.35"/>
+        </svg>
+        <input 
+          type="text" 
+          placeholder="Search invoices..."
+          [(ngModel)]="searchTerm"
+          class="search-input"
+        />
+      </div>
+
+      <select [(ngModel)]="statusFilter" (ngModelChange)="onStatusFilterChange()" class="filter-select">
+        <option value="all">All Status</option>
+        <option value="Paid">Paid</option>
+        <option value="Pending">Pending</option>
+      </select>
+    </div>
+
+    <!-- Error Message -->
+    @if (error()) {
+      <div class="error-message">
+        <p>{{ error() }}</p>
+      </div>
+    }
+
+    <!-- Loading State -->
+    @if (loading()) {
+      <div class="loading-state">
+        <p>Loading invoices...</p>
+      </div>
+    }
+
+    <!-- Invoices List -->
+    @if (!loading()) {
+      <div class="invoices-table">
+        <table>
+          <thead>
+            <tr>
+              <th>Invoice ID</th>
+              <th>Ticket ID</th>
+              <th>Client</th>
+              <th>Device</th>
+              <th>Invoice Date</th>
+              <th>Due Date</th>
+              <th>Amount</th>
+              <th>Status</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (invoice of filteredInvoices(); track invoice.id || invoice._id) {
+              <tr>
+                <td class="invoice-id">{{ getInvoiceId(invoice) }}</td>
+                <td>{{ getTicketId(invoice.ticketId) }}</td>
+                <td>{{ invoice.clientName }}</td>
+                <td>{{ invoice.deviceName }}</td>
+                <td>{{ invoice.invoiceDate | date:'short' }}</td>
+                <td>{{ invoice.dueDate | date:'short' }}</td>
+                <td class="amount">TND {{ invoice.total.toFixed(2) }}</td>
+                <td>
+                  <span class="payment-status" [ngClass]="getStatusClass(invoice.paymentStatus)">
+                    {{ invoice.paymentStatus }}
+                  </span>
+                </td>
+                <td>
+                  <div class="action-buttons">
+                    <button class="icon-btn" (click)="viewInvoice(getInvoiceId(invoice))">
+                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/>
+                        <circle cx="12" cy="12" r="3"/>
+                      </svg>
+                    </button>
+                    <button class="icon-btn" (click)="printInvoice(getInvoiceId(invoice))">
+                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <polyline points="6 9 6 2 18 2 18 9"/>
+                        <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/>
+                        <rect x="6" y="14" width="12" height="8"/>
+                      </svg>
+                    </button>
+                    @if (invoice.paymentStatus === 'Pending') {
+                      <button class="icon-btn" (click)="markAsPaid(getInvoiceId(invoice))" title="Mark as Paid">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                          <polyline points="20 6 9 17 4 12"/>
+                        </svg>
+                      </button>
+                    }
+                  </div>
+                </td>
+              </tr>
+            } @empty {
+              <tr>
+                <td colspan="9" class="empty-state">No invoices found</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  </main>
+</div>
